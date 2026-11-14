@@ -1,0 +1,9 @@
+.vercel
+.env*
+
+# Security & Build Exclusions
+node_modules/
+dist/
+build/
+keys.json
+*.log

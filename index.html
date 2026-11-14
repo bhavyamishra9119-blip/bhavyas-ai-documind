@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" type="image/png" href="favicon.png?v=20260826_V600">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bhavya's DocuMind — 3D Neural Document Intelligence</title>
+  <meta name="description" content="3D WebGL Neural Document Intelligence Studio. Parse PDFs, research papers, and complex datasets with multi-model RAG and 3D vector embeddings.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=1787976937457">
+  
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="manifest" href="/manifest.json">
+</head>
+<body>
+  <!-- 3D WebGL Canvas Layer -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- Ambient Holographic Overlay -->
+  <div class="cyber-scanlines"></div>
+  <div class="cyber-glow-orb orb-1"></div>
+  <div class="cyber-glow-orb orb-2"></div>
+
+  <!-- Header HUD -->
+  <header class="hub-header">
+    <div class="brand-group">
+      <div class="brand-badge">
+        <img src="logo-3d.png?v=20260826_V600" class="brand-3d-logo-img" alt="Logo" style="margin-right: 8px;">
+        <span class="brand-code">NODE // DOCUMIND-3D</span>
+      </div>
+      <h1 class="brand-title">BHAVYA'S <span class="accent-text">DOCUMIND</span></h1>
+    </div>
+
+    <div class="header-telemetry">
+      <div class="telemetry-pill">
+        <span class="dim">VECTOR EMBED</span>
+        <span id="stat-vectors" class="tele-val text-cyan">ACTIVE (1536-D)</span>
+      </div>
+      <div class="telemetry-pill">
+        <span class="dim">FPS</span>
+        <span id="stat-fps" class="tele-val">60.0</span>
+      </div>
+      <button class="btn-sync-pill" onclick="openKeySyncModal()">
+        <span>🔑 API KEYS</span>
+      </button>
+      <a href="https://bhavyas-ai-hub.vercel.app" class="btn-hub-nav">
+        <span>MASTER HUB</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Cyber Studio Layout -->
+  <main class="studio-container">
+    <!-- LEFT: DOCUMENT UPLOAD & VECTOR INGESTION -->
+    <section class="cyber-card doc-panel">
+      <div class="card-glass-header">
+        <div class="header-left">
+          <span class="icon-chip">📄</span>
+          <span class="card-label">DOCUMENT INGESTION &amp; PARSER</span>
+        </div>
+        <span class="status-indicator" id="doc-status-badge">READY</span>
+      </div>
+
+      <div class="upload-dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+        <input type="file" id="file-input" accept=".pdf,.txt,.md,.csv,.json,.png,.jpg,.jpeg,.webp" class="hidden" onchange="handleFileSelect(event)">
+        <div class="dz-cube">
+          <div class="mini-cube"></div>
+        </div>
+        <h3>DRAG &amp; DROP DOCUMENT // PDF, OCR</h3>
+        <p>Supports .pdf, .txt, .md, .csv, .json, .png, .jpg (Max 50MB)</p>
+      </div>
+
+      <div id="doc-meta" class="doc-meta hidden">
+        <div class="meta-row">
+          <strong id="doc-name">File: Sample.pdf</strong>
+          <span id="doc-pages" class="pages-badge">0 Pages</span>
+        </div>
+        <div class="doc-preview-box">
+          <textarea id="doc-text-content" readonly placeholder="Parsed document or OCR text will appear here..."></textarea>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="btn-cyber-action" onclick="generateSummary()">
+          <span>📑</span> EXECUTIVE SUMMARY
+        </button>
+        <button class="btn-cyber-action" onclick="extractTakeaways()">
+          <span>🎯</span> KEY TAKEAWAYS
+        </button>
+        <button class="btn-cyber-action" onclick="exportReportPDF()">
+          <span>📄</span> EXPORT DOSSIER (.PDF)
+        </button>
+        <button class="btn-cyber-action btn-flashcard" onclick="generateFlashcards()">
+          <span>📇</span> GENERATE FLASHCARDS
+        </button>
+        <button class="btn-cyber-action btn-diff" onclick="openDiffMode()">
+          <span>🔀</span> DIFF DOCUMENTS
+        </button>
+        <button class="btn-cyber-action btn-citation" onclick="showCitationMap()">
+          <span>🔗</span> CITATION MAP
+        </button>
+        <button class="btn-cyber-action" onclick="summarizeWithConfidence()" style="background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(5,150,105,0.1));border-color:rgba(16,185,129,0.4);color:#34d399;">
+          <span>🎯</span> CONFIDENCE SUMMARY
+        </button>
+        <button class="btn-cyber-action" onclick="openMultiDocComparator()" style="background:linear-gradient(135deg,rgba(251,191,36,0.15),rgba(217,119,6,0.1));border-color:rgba(251,191,36,0.4);color:#fbbf24;">
+          <span>⚖️</span> COMPARE DOCS
+        </button>
+      </div>
+
+      <!-- Reading Progress Bar -->
+      <div id="reading-progress-bar" class="reading-progress-bar hidden">
+        <div class="rpb-inner">
+          <div class="rpb-fill" id="rpb-fill"></div>
+        </div>
+        <span class="rpb-label" id="rpb-label">Reading progress</span>
+        <span class="rpb-summary" id="rpb-summary"></span>
+      </div>
+
+      <div class="footer-telemetry">
+        <span>ENCRYPTED IN-BROWSER MEMORY</span>
+        <span>RAG PIPELINE: <strong class="text-cyan">SEMANTIC CHUNKER</strong></span>
+      </div>
+    </section>
+
+    <!-- RIGHT: 3D VECTOR CHAT & INSIGHT HUB -->
+    <section class="cyber-card chat-panel">
+      <div class="card-glass-header">
+        <div class="header-left">
+          <span class="icon-chip">💬</span>
+          <span class="card-label">MULTI-MODEL RAG REASONING</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button id="btn-reset-session" class="btn-reset-session" onclick="clearDocuMindSession()" title="Clear Chat & Document Memory">🗑️ Clear</button>
+          <div class="model-select-wrapper">
+          <select id="rag-model-select">
+            <option value="gemini" selected>♊ Gemini 2.5 Flash (Deep Multimodal RAG)</option>
+            <option value="groq">⚡ Groq Llama 3.3 70B (500 T/s Inference)</option>
+            <option value="openrouter">🌌 OpenRouter DeepSeek-R1 (Auto-RAG Matrix)</option>
+            <option value="mistral">🌪️ Mistral Codestral (Document Synthesis)</option>
+            <option value="sambanova">🚀 SambaNova Llama 3.3 (High-Speed RAG)</option>
+          </select>
+        </div>
+        </div>
+      </div>
+
+      <div id="chat-messages" class="chat-messages">
+        <div class="msg system-msg">
+          <span class="msg-avatar">🤖</span>
+          <div class="msg-body">
+            <strong>DocuMind Neural Engine Online.</strong><br>
+            Upload your PDF, dataset, or notes on the left. I will vectorize the contents in 3D and provide pinpoint citations with page references.
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-box">
+        <input type="text" id="user-input" placeholder="Query document (e.g. What are the key financial findings in Section 3?)..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button class="btn-cyber-send" onclick="sendMessage()">
+          <span>⚡ QUERY RAG →</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- KEY SYNC MODAL -->
+  <div id="key-sync-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🔑 Universal API Key Synchronization</h3>
+        <button class="modal-close" onclick="closeKeySyncModal()">✕</button>
+      </div>
+      <p class="modal-desc">Keys entered here are securely saved in your browser and automatically synchronized across all Bhavya AI apps!</p>
+      
+      <div class="keys-form">
+        <div class="key-field">
+          <label>Gemini API Key:</label>
+          <input type="password" id="sync-gemini" placeholder="AIzaSy..." />
+        </div>
+        <div class="key-field">
+          <label>Groq API Key:</label>
+          <input type="password" id="sync-groq" placeholder="gsk_..." />
+        </div>
+        <div class="key-field">
+          <label>OpenRouter API Key:</label>
+          <input type="password" id="sync-openrouter" placeholder="sk-or-..." />
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-save-keys" onclick="saveKeySync()">💾 Save &amp; Sync Across All Apps</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FLASHCARD GENERATOR MODAL ── -->
+  <div id="flashcard-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 700px; max-height: 85vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h3>📇 AI Flashcard Deck — Generated from Your Document</h3>
+        <button class="modal-close" onclick="document.getElementById('flashcard-modal').classList.add('hidden')">✕</button>
+      </div>
+      <div class="modal-body" style="flex:1; overflow-y:auto;" id="flashcard-modal-body">
+        <p style="color: var(--text-muted); font-size: 13px;">Analyzing document and generating flashcards…</p>
+      </div>
+      <div class="modal-footer-row">
+        <button class="btn-save-keys" onclick="exportFlashcardsToCollegeNotes()" id="btn-export-flashcards" style="display:none">
+          📚 Send to All College Notes
+        </button>
+        <button class="btn-save-keys" onclick="downloadFlashcardsMD()" id="btn-dl-flashcards" style="display:none; background: rgba(124,58,237,0.2); border-color: rgba(124,58,237,0.5);">
+          ⬇️ Download .md
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DOCUMENT DIFF MODAL ── -->
+  <div id="diff-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 780px; max-height: 85vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h3>🔀 Document Diff Comparator — Semantic Change Detection</h3>
+        <button class="modal-close" onclick="document.getElementById('diff-modal').classList.add('hidden')">✕</button>
+      </div>
+      <div class="modal-body" id="diff-modal-body">
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:14px;">Upload a second document to compare with the currently loaded one. AI will highlight additions, deletions, and semantic shifts.</p>
+        <div class="upload-dropzone" style="min-height:80px; padding:20px;" onclick="document.getElementById('diff-file-input').click()">
+          <input type="file" id="diff-file-input" accept=".pdf,.txt,.md" class="hidden">
+          <p style="margin:0; font-size:13px; color:var(--text-muted)">📂 Click to upload comparison document (.pdf / .txt / .md)</p>
+          <p id="diff-doc2-name" style="margin:4px 0 0; font-size:12px; color: var(--accent-cyan);"></p>
+        </div>
+        <button class="btn-cyber-send" style="margin-top:14px; width:100%;" onclick="runDocumentDiff()">🔀 Compare Documents</button>
+        <div id="diff-results" style="margin-top:16px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CITATION MAP MODAL ── -->
+  <div id="citation-modal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 680px; max-height: 85vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h3>🔗 Citation Source Map</h3>
+        <button class="modal-close" onclick="document.getElementById('citation-modal').classList.add('hidden')">✕</button>
+      </div>
+      <div class="modal-body" style="flex:1; overflow-y:auto;" id="citation-modal-body">
+        <p style="color:var(--text-muted); font-size:13px;">No citations extracted yet. Ask a question in the chat first.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=1787976937457"></script>
+  <script src="/omni-palette.js?v=20260826_V600"></script>
+  <script src="universal-ecosystem-hud.js" defer></script>
+  <script src="documind-intelligence.js" defer></script>
+</body>
+</html>
