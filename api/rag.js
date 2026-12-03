@@ -56,7 +56,7 @@ export default async function handler(req) {
             'Authorization': 'Bearer ' + activeGroqKey
           },
           body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
+            model: 'openai/gpt-oss-120b',
             temperature: 0.2,
             messages: [
               { role: 'system', content: sys },
@@ -85,7 +85,7 @@ export default async function handler(req) {
             'Authorization': 'Bearer ' + activeORKey
           },
           body: JSON.stringify({
-            model: 'deepseek/deepseek-r1:free',
+            model: 'openrouter/free',
             messages: [
               { role: 'system', content: sys },
               { role: 'user', content: prompt }
@@ -135,7 +135,7 @@ export default async function handler(req) {
             'Authorization': 'Bearer ' + keys.sambaNovaKey
           },
           body: JSON.stringify({
-            model: 'Meta-Llama-3.3-70B-Instruct',
+            model: 'gpt-oss-120b',
             messages: [
               { role: 'system', content: sys },
               { role: 'user', content: prompt }
@@ -160,7 +160,7 @@ export default async function handler(req) {
             'Authorization': 'Bearer ' + keys.groqKey
           },
           body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
+            model: 'openai/gpt-oss-120b',
             temperature: 0.2,
             messages: [
               { role: 'system', content: sys },
