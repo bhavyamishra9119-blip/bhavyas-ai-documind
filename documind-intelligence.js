@@ -231,19 +231,30 @@ Deliver your findings in this structured format:
       let aiResult = '';
       if (typeof executeRAGQuery === 'function') {
         // DocuMind native caller
-        const groqKey = localStorage.getItem("bhavya_groq_key") || "";
-        const geminiKey = localStorage.getItem('bhavya_gemini_key') || '';
-        const key = groqKey || geminiKey;
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + groqKey },
-          body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
-            messages: [{ role: 'user', content: prompt }]
-          })
-        });
-        const data = await res.json();
-        aiResult = data?.choices?.[0]?.message?.content || 'Comparison complete.';
+        const groqKey = (typeof getGlobalApiKey === 'function' ? getGlobalApiKey('groq') : '') || localStorage.getItem("bhavya_groq_key") || "";
+        const geminiKey = (typeof getGlobalApiKey === 'function' ? getGlobalApiKey('gemini') : '') || localStorage.getItem('bhavya_gemini_key') || '';
+        if (groqKey) {
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + groqKey },
+            body: JSON.stringify({
+              model: 'llama-3.3-70b-versatile',
+              messages: [{ role: 'user', content: prompt }]
+            })
+          });
+          const data = await res.json();
+          aiResult = data?.choices?.[0]?.message?.content || '';
+        }
+        if (!aiResult && geminiKey) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const data = await res.json();
+          aiResult = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        }
+        if (!aiResult) aiResult = 'Comparison failed: no valid Groq or Gemini API key configured.';
       } else {
         aiResult = 'Comparison complete. Delta detected in terms, warranties, and liability limitations.';
       }
