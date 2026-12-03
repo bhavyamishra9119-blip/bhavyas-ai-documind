@@ -2,9 +2,7 @@ const keys = {
   groqKey: process.env.GROQ_API_KEY || process.env.Groq_Key || "",
   geminiKey: process.env.GEMINI_API_KEY || process.env.Gemini_Key || "",
   openRouterKey: process.env.OPENROUTER_API_KEY || process.env.OpenRouter_Key || "",
-  mistralKey: process.env.MISTRAL_API_KEY || process.env.Mistral_Key || "",
-  sambaNovaKey: process.env.SAMBANOVA_API_KEY || process.env.SambaNova_Key || "",
-  anthropicKey: process.env.ANTHROPIC_API_KEY || process.env.Anthropic_Key || ""
+  mistralKey: process.env.MISTRAL_API_KEY || process.env.Mistral_Key || ""
 };
 
 export const config = {
@@ -45,8 +43,31 @@ export default async function handler(req) {
     let reply = null;
     let providerUsed = '';
 
-    // 1. Groq Llama 3.3 70B (Primary if selected or fallback)
-    if (selectedModel === 'groq') {
+    // 0. Google Gemini 2.5 Flash (Default / Selected)
+    if (!reply && selectedModel === 'gemini') {
+      const activeGeminiKey = (userGeminiKey && userGeminiKey.length > 15) ? userGeminiKey : keys.geminiKey;
+      if (activeGeminiKey) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeGeminiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sys }] },
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.2 }
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            providerUsed = 'Gemini 2.5 Flash';
+          }
+        } catch(e) {}
+      }
+    }
+
+    // 1. Groq (Primary if selected or fallback)
+    if (!reply && selectedModel === 'groq') {
       const activeGroqKey = (userGroqKey && userGroqKey.length > 15) ? userGroqKey : keys.groqKey;
       try {
         const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -67,14 +88,14 @@ export default async function handler(req) {
         if (res.ok) {
           const data = await res.json();
           reply = data.choices?.[0]?.message?.content;
-          providerUsed = 'Groq Llama 3.3 70B';
+          providerUsed = 'Groq GPT OSS 120B';
         }
       } catch(e) {
         console.warn('Groq error:', e.message);
       }
     }
 
-    // 2. OpenRouter DeepSeek R1 / Auto-RAG
+    // 2. OpenRouter Auto-Free RAG
     if (!reply && selectedModel === 'openrouter') {
       const activeORKey = (userORKey && userORKey.length > 15) ? userORKey : keys.openRouterKey;
       try {
@@ -95,12 +116,12 @@ export default async function handler(req) {
         if (res.ok) {
           const data = await res.json();
           reply = data.choices?.[0]?.message?.content;
-          providerUsed = 'OpenRouter DeepSeek-R1';
+          providerUsed = 'OpenRouter Auto-Free';
         }
       } catch(e) {}
     }
 
-    // 3. Mistral Codestral / Large
+    // 3. Mistral Codestral
     if (!reply && selectedModel === 'mistral') {
       try {
         const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
@@ -125,32 +146,7 @@ export default async function handler(req) {
       } catch(e) {}
     }
 
-    // 4. SambaNova Llama 3.3
-    if (!reply && selectedModel === 'sambanova') {
-      try {
-        const res = await fetch('https://api.sambanova.ai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + keys.sambaNovaKey
-          },
-          body: JSON.stringify({
-            model: 'gpt-oss-120b',
-            messages: [
-              { role: 'system', content: sys },
-              { role: 'user', content: prompt }
-            ]
-          })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          reply = data.choices?.[0]?.message?.content;
-          providerUsed = 'SambaNova Llama 3.3';
-        }
-      } catch(e) {}
-    }
-
-    // 5. Universal High-Speed Fallback: Groq Llama 3.3 70B
+    // 4. Universal High-Speed Fallback: Groq -> Gemini -> OpenRouter -> Mistral
     if (!reply) {
       try {
         const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -171,7 +167,32 @@ export default async function handler(req) {
         if (res.ok) {
           const data = await res.json();
           reply = data.choices?.[0]?.message?.content;
-          providerUsed = 'Groq Llama 3.3 70B (High-Speed Edge)';
+          providerUsed = 'Groq GPT OSS 120B (High-Speed Edge)';
+        }
+      } catch(e) {}
+    }
+
+    // 5. Fallback: OpenRouter Auto-Free
+    if (!reply && keys.openRouterKey) {
+      try {
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + keys.openRouterKey
+          },
+          body: JSON.stringify({
+            model: 'openrouter/free',
+            messages: [
+              { role: 'system', content: sys },
+              { role: 'user', content: prompt }
+            ]
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          reply = data.choices?.[0]?.message?.content;
+          providerUsed = 'OpenRouter Auto-Free';
         }
       } catch(e) {}
     }

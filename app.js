@@ -44,12 +44,6 @@ function getGlobalApiKey(provider) {
   if (p === 'openrouter') {
     return localStorage.getItem('bhavya_ai_openrouter_key') || localStorage.getItem('bhavya_openrouter_key') || localStorage.getItem('tutor_openrouter_key') || '';
   }
-  if (p === 'openai') {
-    return localStorage.getItem('bhavya_ai_openai_key') || localStorage.getItem('bhavya_openai_key') || localStorage.getItem('tutor_openai_key') || '';
-  }
-  if (p === 'anthropic') {
-    return localStorage.getItem('bhavya_ai_anthropic_key') || localStorage.getItem('tutor_anthropic_key') || '';
-  }
   return localStorage.getItem('tutor_' + p + '_key') || '';
 }
 
